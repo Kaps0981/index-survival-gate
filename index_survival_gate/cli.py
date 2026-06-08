@@ -13,6 +13,7 @@ import argparse  # Python's built-in helper for reading command-line options lik
 import csv       # Python's built-in reader for spreadsheet (.csv) files
 
 from .scorer import ScoreResult, score_query
+from .serp import authority_provider_from_env, serp_provider_from_env, signals_from_serp
 from .signals import Intent, QuerySignals
 
 # A CSV stores everything as text, so "true"/"false" arrive as words, not real booleans.
@@ -53,16 +54,36 @@ def row_to_signals(row: dict) -> QuerySignals:
     )
 
 
+# When --fetch is on, build one row's signals by LOOKING UP the SERP facts live,
+# while still taking the page-about-you facts from the CSV (defaults if absent).
+def _enrich_row(row: dict, serp, authority) -> QuerySignals:
+    iy = row.get("is_ymyl")
+    it = row.get("intent")
+    return signals_from_serp(
+        row["query"].strip(),
+        serp=serp,
+        authority=authority,
+        content_uniqueness=float(row.get("content_uniqueness") or 0.5),
+        has_named_author=_to_bool(row.get("has_named_author", "false")),
+        has_proprietary_data=_to_bool(row.get("has_proprietary_data", "false")),
+        domain_age_months=int(row.get("domain_age_months") or 0),
+        is_ymyl=_to_bool(iy) if iy not in (None, "") else None,  # blank -> let serp.py guess
+        intent=(it.strip().lower() if it else None),
+    )
+
+
 # Open the CSV file, read every row, and grade each one. Returns a list of results.
-def run(path) -> list[ScoreResult]:
+# If `serp` is given, the SERP-derived signals are fetched live instead of read from the CSV.
+def run(path, serp=None, authority=None) -> list[ScoreResult]:
     # `with open(...) as fh:` safely opens the file and auto-closes it when done.
     with open(path, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)  # reads each row as a dictionary keyed by the column headers
-        return [
-            score_query(row_to_signals(r))   # for each row: build signals, then grade it
-            for r in reader
-            if (r.get("query") or "").strip()  # skip blank rows that have no query
-        ]
+        rows = [r for r in reader if (r.get("query") or "").strip()]  # skip blank rows
+    if serp is None:
+        # Original behavior: every signal comes straight from the CSV.
+        return [score_query(row_to_signals(r)) for r in rows]
+    # Live-fetch behavior: SERP facts are looked up; page facts still come from the CSV.
+    return [score_query(_enrich_row(r, serp, authority)) for r in rows]
 
 
 # Build the pretty text table that gets printed to the screen.
@@ -88,9 +109,22 @@ def main(argv=None) -> list[ScoreResult]:
         "--verbose", "-v", action="store_true",  # a simple on/off switch
         help="print the single highest-leverage factor per query",
     )
+    parser.add_argument(
+        "--fetch", action="store_true",
+        help="auto-fill the SERP signals (AI Overview, incumbent strength) from a live Google "
+             "search; needs SERPER_API_KEY or SERPAPI_KEY (and optionally OPENPAGERANK_API_KEY)",
+    )
     args = parser.parse_args(argv)  # read whatever the user typed
 
-    results = run(args.csv_path)  # grade the file
+    # If --fetch is requested, wire up live providers from environment variables.
+    serp = authority = None
+    if args.fetch:
+        serp = serp_provider_from_env()
+        if serp is None:
+            parser.error("--fetch needs a SERP API key: set SERPER_API_KEY or SERPAPI_KEY")
+        authority = authority_provider_from_env()
+
+    results = run(args.csv_path, serp=serp, authority=authority)  # grade the file
     print(format_table(results))  # show the table
     # If the user asked for --verbose, also print the #1 reason for each page idea.
     if args.verbose:

@@ -14,6 +14,21 @@ the question itself at the top of the results).
 # Pull the key pieces up from the other files so they're easy to import.
 from .signals import QuerySignals, Intent, Verdict
 from .scorer import ScoreResult, score_query, score_batch
+from .serp import (
+    SerpResult,
+    SerperProvider,
+    SerpApiProvider,
+    StaticSerpProvider,
+    StaticAuthority,
+    OpenPageRankAuthority,
+    signals_from_serp,
+    infer_ymyl,
+    infer_intent,
+    parse_serper,
+    parse_serpapi,
+    serp_provider_from_env,
+    authority_provider_from_env,
+)
 
 # `__all__` lists the "public" names — what you get with `from index_survival_gate import *`.
 __all__ = [
@@ -23,5 +38,19 @@ __all__ = [
     "ScoreResult",
     "score_query",
     "score_batch",
+    # live-SERP auto-fetch
+    "SerpResult",
+    "SerperProvider",
+    "SerpApiProvider",
+    "StaticSerpProvider",
+    "StaticAuthority",
+    "OpenPageRankAuthority",
+    "signals_from_serp",
+    "infer_ymyl",
+    "infer_intent",
+    "parse_serper",
+    "parse_serpapi",
+    "serp_provider_from_env",
+    "authority_provider_from_env",
 ]
 __version__ = "0.1.0"  # the current version number of the package

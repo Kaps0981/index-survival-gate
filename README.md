@@ -76,6 +76,50 @@ Add `--verbose` to print the single highest-leverage factor per query.
 | `intent` | `transactional_tool` / `informational` / `commercial` |
 | `domain_age_months` | Age of the domain you'd publish on (sandbox) |
 
+## Auto-fill the signals from a live Google search
+
+Typing the signals by hand is fine for a few queries. For a real build list, let the tool
+fetch them. Set an API key and add `--fetch`:
+
+```bash
+export SERPER_API_KEY=...        # cheap, 2,500 free credits   (or:)
+export SERPAPI_KEY=...           # has true AI-Overview data, 250 free/month
+export OPENPAGERANK_API_KEY=...  # optional: free domain-authority scores
+
+python -m index_survival_gate examples/queries.csv --fetch
+```
+
+With `--fetch`, these signals are looked up live and override the CSV:
+
+- `ai_overview_present` — from the AI Overview (SerpApi) or the featured snippet (Serper)
+- `top_incumbent_da` — the strongest domain authority among the top organic results
+- `intent` and `is_ymyl` — guessed from the query words (only when the CSV leaves them blank)
+
+The remaining signals are about **your** page and can't be fetched, so you still supply them
+(CSV columns, with sensible defaults): `content_uniqueness`, `has_named_author`,
+`has_proprietary_data`, `domain_age_months`.
+
+Domain authority uses **Open PageRank** (free, 0–10 scaled to 0–100) when `OPENPAGERANK_API_KEY`
+is set, otherwise a small built-in list of well-known high-authority domains — so it still works
+with no key at all.
+
+### From Python
+
+```python
+from index_survival_gate import signals_from_serp, SerperProvider, StaticAuthority, score_query
+
+signals = signals_from_serp(
+    "covered call annualized yield calculator",
+    serp=SerperProvider(),          # reads SERPER_API_KEY from the environment
+    authority=StaticAuthority(),    # or OpenPageRankAuthority() with a key
+    content_uniqueness=0.9, has_named_author=True, has_proprietary_data=True,
+    domain_age_months=18,
+)
+print(score_query(signals).verdict)
+```
+
+Keys are read from environment variables only — never hard-code them in the repo.
+
 ## How the verdict is decided
 
 Two **hard gates** short-circuit to `DON'T_BUILD` — the failure modes with receipts behind them:
@@ -89,7 +133,7 @@ This is intentionally a small, legible heuristic, not a black box. It exists to 
 
 ## Roadmap
 
-- Auto-populate signals from a live SERP fetch (AI-Overview detection, incumbent DA).
+- ✅ Auto-populate signals from a live SERP fetch (`--fetch`; Serper.dev / SerpApi + Open PageRank).
 - Wire `content_uniqueness` to a real LLM-critic + embedding-alignment scorer.
 - Emit a `FUNNEL_ONLY` remediation plan (which 10 tools to build deep vs. the 990 to skip).
 
