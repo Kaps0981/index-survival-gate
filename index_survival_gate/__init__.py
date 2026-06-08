@@ -1,13 +1,21 @@
 """index-survival-gate — score programmatic-SEO pages before you build them.
 
-The honest version of the "11 AI agents build 1,000 tools" playbook: a pre-flight
-gate that tells you which queries will actually index and rank in 2026, encoding
-the failure modes that are easy to walk into (the "Crawled - currently not indexed"
-content-quality verdict, the YMYL E-E-A-T wall, AI-Overview zero-click cannibalization).
+PLAIN ENGLISH: This `__init__.py` file is what makes the folder a Python "package"
+(a bundle of code you can import). It also acts as the front door: it re-exports the
+handful of names below so other code can write a clean `from index_survival_gate import
+score_query` instead of digging into the individual files.
+
+The big idea of the whole project: the honest version of the "11 AI agents build 1,000
+tools" playbook. Before you generate a pile of pages, this checks which ones Google will
+actually show people — and flags the failure modes that are easy to walk into (pages that
+get "crawled and then ignored", the money/health/law expertise wall, and Google answering
+the question itself at the top of the results).
 """
+# Pull the key pieces up from the other files so they're easy to import.
 from .signals import QuerySignals, Intent, Verdict
 from .scorer import ScoreResult, score_query, score_batch
 
+# `__all__` lists the "public" names — what you get with `from index_survival_gate import *`.
 __all__ = [
     "QuerySignals",
     "Intent",
@@ -16,4 +24,4 @@ __all__ = [
     "score_query",
     "score_batch",
 ]
-__version__ = "0.1.0"
+__version__ = "0.1.0"  # the current version number of the package
