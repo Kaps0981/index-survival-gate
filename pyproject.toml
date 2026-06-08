@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "index-survival-gate"
+version = "0.1.0"
+description = "Score programmatic-SEO pages by index-survival likelihood before you generate them."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Kapil Samant" }]
+keywords = ["seo", "programmatic-seo", "ai-content", "google", "indexing", "adsense"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
+
+[project.scripts]
+index-survival-gate = "index_survival_gate.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["index_survival_gate*"]

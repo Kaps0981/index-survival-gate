@@ -1,0 +1,6 @@
+query,ai_overview_present,top_incumbent_da,content_uniqueness,is_ymyl,has_named_author,has_proprietary_data,intent,domain_age_months,search_volume,estimated_rpm
+pdf to word converter,true,90,0.20,false,false,false,transactional_tool,3,450000,6
+mortgage payment calculator,false,85,0.60,true,false,false,transactional_tool,4,300000,28
+covered call annualized yield (live chains),false,30,0.90,true,true,true,transactional_tool,18,2400,32
+best moomoo vs ibkr for singapore options,true,75,0.80,false,true,false,commercial,18,1200,18
+unit converter,true,95,0.50,false,false,false,transactional_tool,24,800000,2
